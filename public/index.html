@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Coaching Chatbot · Muse Wonder</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💬</text></svg>">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         background: #f3f6fa; color: #142235; line-height: 1.55; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+  header.site { background: linear-gradient(120deg, #092f57 0%, #0b6e75 70%, #0f8a78 100%); color: #fff; padding: 44px 0 36px; }
+  .eyebrow { font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #8ff0d8; }
+  header h1 { font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.08; margin: 10px 0 14px; letter-spacing: -.02em; }
+  header p { max-width: 720px; font-size: 1.06rem; color: #e2eef5; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .pill { font-size: .8rem; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3); }
+
+  main { padding: 28px 0 40px; display: grid; gap: 18px; }
+  .card { background: #fff; border: 1px solid #e1e7ef; border-radius: 14px; padding: 22px; box-shadow: 0 2px 10px rgba(9,47,87,.04); }
+  .card h2 { color: #0b6e75; font-size: 1.18rem; margin-bottom: 12px; }
+  .card ul { padding-left: 20px; } .card li { margin: 4px 0; }
+  .tip { margin-top: 14px; padding: 12px 16px; background: #e8f6f3; border-left: 4px solid #0f8a78; border-radius: 6px; font-size: .93rem; }
+
+  .status { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 10px; font-size: .93rem; }
+  .status.ok { background: #e8f6f3; color: #0b5e57; }
+  .status.warn { background: #fff5e0; color: #7a4b00; border: 1px solid #f4c46b; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: currentColor; }
+  code { background: rgba(0,0,0,.06); padding: 1px 6px; border-radius: 4px; font-size: .88em; }
+
+  .scenarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .sc { text-align: left; font: inherit; color: inherit; background: #fff; border: 2px solid #dde3ec; border-radius: 12px; padding: 14px 16px; cursor: pointer; transition: border-color .15s, background .15s; }
+  .sc:hover { border-color: #69afa7; }
+  .sc[aria-pressed="true"] { border-color: #0f8a78; background: #e8f6f3; }
+  .sc .name { font-weight: 800; font-size: 1.05rem; }
+  .sc .role { color: #0b6e75; font-size: .88rem; font-weight: 700; margin: 2px 0 6px; }
+  .sc .desc { font-size: .9rem; color: #3d5068; }
+  .sc .emo { display: inline-block; margin-top: 10px; padding: 3px 8px; border-radius: 999px; background: #eef2f7; color: #53657a; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+
+  #chat { height: 440px; overflow-y: auto; background: #f7f9fc; border: 1px solid #e1e7ef; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .note { text-align: center; font-size: .84rem; color: #5b6b7e; }
+  .msg { max-width: 78%; }
+  .msg .who { font-size: .76rem; color: #5b6b7e; margin-bottom: 3px; }
+  .msg .bubble { padding: 10px 14px; border-radius: 12px; white-space: pre-wrap; word-wrap: break-word; }
+  .msg.staff { align-self: flex-start; } .msg.staff .bubble { background: #fff; border: 1px solid #dde3ec; }
+  .msg.me { align-self: flex-end; text-align: right; } .msg.me .bubble { background: #0b6e75; color: #fff; text-align: left; }
+  .msg.err .bubble { background: #fdecec; color: #a12424; border: 1px solid #f3b9b9; }
+  .typing span { display: inline-block; width: 7px; height: 7px; margin: 0 2px; border-radius: 50%; background: #8a99ab; animation: blink 1.2s infinite; }
+  .typing span:nth-child(2) { animation-delay: .2s; } .typing span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+
+  .composer { display: flex; gap: 10px; margin-top: 12px; }
+  textarea { flex: 1; font: inherit; padding: 10px 12px; border: 1px solid #cfd8e3; border-radius: 10px; resize: vertical; min-height: 58px; }
+  textarea:focus { outline: 2px solid #69afa7; border-color: transparent; }
+  button.primary, button.secondary, button.danger { font: inherit; font-weight: 700; padding: 10px 18px; border-radius: 10px; cursor: pointer; }
+  button.primary { background: #0b6e75; color: #fff; border: none; }
+  button.secondary { background: #fff; color: #0b6e75; border: 1.5px solid #0b6e75; }
+  button.danger { background: #fff; color: #b42318; border: 1.5px solid #e0a39c; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+
+  #feedbackPanel { display: none; border-color: #9fd8c9; }
+  #feedbackPanel h2 { color: #1a7f37; }
+  #feedback { white-space: pre-wrap; font-size: .93rem; }
+
+  footer { text-align: center; color: #5b6b7e; font-size: .84rem; padding: 6px 0 30px; }
+  footer p + p { margin-top: 6px; } footer a { color: #0b6e75; font-weight: 700; }
+  @media (max-width: 640px) { .msg { max-width: 92%; } .composer { flex-direction: column; } #chat { height: 380px; } }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <div class="eyebrow">AI coaching practice lab</div>
+    <h1>Coach the human.<br>Redesign the job.</h1>
+    <p>Practise a real conversation with a staff member who fears AI agents will take their job. Muse Wonder plays the employee; you lead the conversation as their manager.</p>
+    <div class="pills">
+      <span class="pill">6 role-play scenarios</span>
+      <span class="pill">GROW coaching feedback</span>
+      <span class="pill">Powered by Muse Wonder</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <h2>How it works</h2>
+    <ul>
+      <li>Pick a scenario. The AI stays in character as that staff member.</li>
+      <li>You are the <strong>manager/coach</strong>: hold a supportive conversation about working <em>with</em> AI agents, not being replaced by them.</li>
+      <li>After 6–10 exchanges, click <strong>Get Coach Feedback</strong> for a scored GROW-model review.</li>
+    </ul>
+    <div class="tip"><strong>The coaching sequence:</strong> hear the fear &rarr; explore their reality and strengths &rarr; co-create a concrete role &rarr; agree a safe experiment. Empty reassurance ("don't worry", "just upskill") keeps resistance alive.</div>
+    <div id="status" class="status warn" style="margin-top:14px"><span class="dot"></span><span>Connecting to the server…</span></div>
+  </section>
+
+  <section class="card">
+    <h2>1. Choose a scenario</h2>
+    <div class="scenarios" id="scenarios"></div>
+  </section>
+
+  <section class="card">
+    <h2>2. Coaching conversation</h2>
+    <div id="chat" aria-live="polite"></div>
+    <div class="composer">
+      <textarea id="input" placeholder="Speak as the manager… (Enter to send, Shift+Enter for a new line)" aria-label="Your message"></textarea>
+      <button class="primary" id="send">Send</button>
+    </div>
+    <div class="actions">
+      <button class="secondary" id="feedbackBtn">Get Coach Feedback</button>
+      <button class="danger" id="reset">Reset conversation</button>
+    </div>
+  </section>
+
+  <section class="card" id="feedbackPanel">
+    <h2>Coach feedback</h2>
+    <div id="feedback"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Training use only · All scenarios are fictional · Do not enter real employee or company data</p>
+  <p class="powered-by">Powered by <a href="https://www.tertiaryinfotech.com/" target="_blank" rel="noopener">Tertiary Infotech Academy Pte Ltd</a></p>
+</footer>
+
+<script>
+(function () {
+  var scenarios = [], current = null, conversation = [], busy = false;
+  var $ = function (id) { return document.getElementById(id); };
+  var chat = $("chat"), input = $("input"), sendBtn = $("send"), fbBtn = $("feedbackBtn");
+
+  function setStatus(ok, html) {
+    var el = $("status");
+    el.className = "status " + (ok ? "ok" : "warn");
+    el.innerHTML = '<span class="dot"></span><span>' + html + "</span>";
+  }
+
+  function addNote(text) {
+    var d = document.createElement("div"); d.className = "note"; d.textContent = text; chat.appendChild(d);
+  }
+
+  function addMsg(kind, who, text) {
+    var wrap = document.createElement("div"); wrap.className = "msg " + kind;
+    var w = document.createElement("div"); w.className = "who"; w.textContent = who;
+    var b = document.createElement("div"); b.className = "bubble";
+    if (text === null) b.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
+    else b.textContent = text;
+    wrap.appendChild(w); wrap.appendChild(b); chat.appendChild(wrap);
+    chat.scrollTop = chat.scrollHeight;
+    return wrap;
+  }
+
+  function setBusy(b) { busy = b; sendBtn.disabled = b; fbBtn.disabled = b; }
+
+  function post(path, body) {
+    return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (data) {
+          if (!res.ok) throw new Error(data.error || ("Server error " + res.status));
+          return data;
+        });
+      }, function () { throw new Error("Cannot reach the local server. Is python3 server.py still running?"); });
+  }
+
+  function startScenario() {
+    conversation = [{ role: "assistant", content: current.opener }];
+    chat.innerHTML = "";
+    $("feedbackPanel").style.display = "none";
+    addNote("Scenario: " + current.name + " — " + current.role + ". You are the manager.");
+    addMsg("staff", current.name + " (" + current.role + ")", current.opener);
+    input.focus();
+  }
+
+  function renderScenarios() {
+    var box = $("scenarios"); box.innerHTML = "";
+    scenarios.forEach(function (s) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "sc"; b.setAttribute("aria-pressed", String(s === current));
+      b.innerHTML = '<div class="name"></div><div class="role"></div><div class="desc"></div><span class="emo"></span>';
+      b.querySelector(".name").textContent = s.name;
+      b.querySelector(".role").textContent = s.role;
+      b.querySelector(".desc").textContent = s.desc;
+      b.querySelector(".emo").textContent = s.emotion;
+      b.addEventListener("click", function () {
+        if (busy || s === current) return;
+        if (conversation.length > 1 && !confirm("Switch scenario? The current conversation will be cleared.")) return;
+        current = s; renderScenarios(); startScenario();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function send() {
+    var text = input.value.trim();
+    if (!text || busy || !current) return;
+    input.value = "";
+    conversation.push({ role: "user", content: text });
+    addMsg("me", "You (manager)", text);
+    var pending = addMsg("staff", current.name + " is typing…", null);
+    setBusy(true);
+    post("/api/chat", { scenario: current.id, messages: conversation })
+      .then(function (data) {
+        pending.remove();
+        conversation.push({ role: "assistant", content: data.reply });
+        addMsg("staff", current.name + " (" + current.role + ")", data.reply);
+      })
+      .catch(function (err) {
+        pending.remove();
+        conversation.pop();            // let the manager resend the same line
+        input.value = text;
+        addMsg("err", "Error", err.message);
+      })
+      .finally(function () { setBusy(false); input.focus(); });
+  }
+
+  function getFeedback() {
+    if (busy || !current) return;
+    if (conversation.filter(function (m) { return m.role === "user"; }).length < 2) {
+      alert("Have a conversation first: send at least two messages as the manager.");
+      return;
+    }
+    var panel = $("feedbackPanel"), out = $("feedback");
+    panel.style.display = "block";
+    out.textContent = "Analysing your coaching conversation… (this can take up to a minute)";
+    panel.scrollIntoView({ behavior: "smooth" });
+    setBusy(true);
+    post("/api/feedback", { scenario: current.id, messages: conversation })
+      .then(function (data) { out.textContent = data.feedback; })
+      .catch(function (err) { out.textContent = "Could not get feedback. " + err.message; })
+      .finally(function () { setBusy(false); });
+  }
+
+  sendBtn.addEventListener("click", send);
+  fbBtn.addEventListener("click", getFeedback);
+  $("reset").addEventListener("click", function () { if (!busy && current) startScenario(); });
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+  });
+
+  fetch("/api/config").then(function (r) { return r.json(); }).then(function (cfg) {
+    scenarios = cfg.scenarios; current = scenarios[0];
+    renderScenarios(); startScenario();
+    if (cfg.keySet) setStatus(true, "Connected · model <code>" + cfg.model + "</code> · API key loaded from <code>.env</code>");
+    else setStatus(false, "No API key yet. Open <code>.env</code>, paste your Muse key after <code>MODEL_API_KEY=</code>, save, then refresh this page.");
+  }).catch(function () {
+    setStatus(false, "Cannot reach the server. Start it with <code>python3 server.py</code> and open <code>http://localhost:8000</code>.");
+  });
+})();
+</script>
+</body>
+</html>
